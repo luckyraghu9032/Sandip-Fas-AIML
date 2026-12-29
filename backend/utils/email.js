@@ -1,11 +1,11 @@
-require('../config/env');
+﻿require('../config/env');
 
 // Debug: confirm env vars are loaded
-console.log('  📬 Email config check:');
+console.log('  ðŸ“¬ Email config check:');
 console.log('     NODE_ENV       :', process.env.NODE_ENV || 'development');
-console.log('     RESEND_API_KEY :', process.env.RESEND_API_KEY ? `✅ SET` : '❌ NOT SET');
-console.log('     GMAIL_USER     :', process.env.GMAIL_USER || '❌ NOT SET');
-console.log('     GMAIL_APP_PASS :', process.env.GMAIL_APP_PASS ? `✅ SET (${process.env.GMAIL_APP_PASS.length} chars)` : '❌ NOT SET');
+console.log('     RESEND_API_KEY :', process.env.RESEND_API_KEY ? `âœ… SET` : 'âŒ NOT SET');
+console.log('     GMAIL_USER     :', process.env.GMAIL_USER || 'âŒ NOT SET');
+console.log('     GMAIL_APP_PASS :', process.env.GMAIL_APP_PASS ? `âœ… SET (${process.env.GMAIL_APP_PASS.length} chars)` : 'âŒ NOT SET');
 
 /**
  * Send a 6-digit login OTP to the student's email.
@@ -18,12 +18,12 @@ console.log('     GMAIL_APP_PASS :', process.env.GMAIL_APP_PASS ? `✅ SET (${pr
  */
 async function sendLoginOtp(toEmail, otp, name) {
   // Always print OTP to console as backup
-  console.log('\n' + '═'.repeat(55));
-  console.log('  📧  LOGIN OTP');
+  console.log('\n' + 'â•'.repeat(55));
+  console.log('  ðŸ“§  LOGIN OTP');
   console.log('  Recipient : ' + toEmail);
   console.log('  OTP Code  : ' + otp);
   console.log('  Expires   : 10 minutes');
-  console.log('═'.repeat(55) + '\n');
+  console.log('â•'.repeat(55) + '\n');
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; background: #f8fafc; padding: 2rem; border-radius: 12px;">
@@ -43,7 +43,7 @@ async function sendLoginOtp(toEmail, otp, name) {
           </div>
         </div>
         <p style="color: #64748b; font-size: 0.85rem; text-align: center;">
-          ⏰ This code expires in <strong>10 minutes</strong>.
+          â° This code expires in <strong>10 minutes</strong>.
         </p>
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 1.5rem 0;">
         <p style="color: #94a3b8; font-size: 0.8rem; text-align: center;">
@@ -53,13 +53,39 @@ async function sendLoginOtp(toEmail, otp, name) {
     </div>
   `;
 
-  // ── Email sending via Gmail SMTP (Nodemailer) ──────────────────────────────
+  // ==========================================
+  // Production Email sending via Resend API (Vercel)
+  // ==========================================
+  const resendApiKey = process.env.RESEND_API_KEY;
+  if (resendApiKey) {
+    try {
+      const { Resend } = require('resend');
+      const resend = new Resend(resendApiKey);
+
+      const { data, error } = await resend.emails.send({
+        from: 'Sandip University FAS <onboarding@resend.dev>', // Update this when you have a verified domain
+        to: toEmail,
+        subject: 'Your Login Verification Code - Sandip University FAS',
+        html,
+      });
+
+      if (error) {
+        console.error('  Resend API failed:', error.message, '\n');
+      } else {
+        console.log('  Login OTP sent via Resend to ' + toEmail + ' (ID: ' + data.id + ')\n');
+        return; // Success, skip other methods
+      }
+    } catch (err) {
+      console.error('  Resend send exception:', err.message, '\n');
+    }
+  }
+  // â”€â”€ Email sending via Gmail SMTP (Nodemailer) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const gmailUser = process.env.GMAIL_USER;
   const gmailPass = process.env.GMAIL_APP_PASS;
 
   // Inline diagnostics (visible in Vercel request logs)
-  console.log('  [EMAIL DIAG] GMAIL_USER     :', gmailUser || '❌ NOT SET');
-  console.log('  [EMAIL DIAG] GMAIL_APP_PASS :', gmailPass ? `✅ SET (${gmailPass.length} chars, first: "${gmailPass[0]}", last: "${gmailPass[gmailPass.length-1]}")` : '❌ NOT SET');
+  console.log('  [EMAIL DIAG] GMAIL_USER     :', gmailUser || 'âŒ NOT SET');
+  console.log('  [EMAIL DIAG] GMAIL_APP_PASS :', gmailPass ? `âœ… SET (${gmailPass.length} chars, first: "${gmailPass[0]}", last: "${gmailPass[gmailPass.length-1]}")` : 'âŒ NOT SET');
 
   if (gmailUser && gmailPass && gmailPass !== 'your_gmail_app_password') {
     try {
@@ -76,15 +102,16 @@ async function sendLoginOtp(toEmail, otp, name) {
         html,
       });
 
-      console.log(`  ✅ Login OTP sent via Gmail to ${toEmail} (ID: ${info.messageId})\n`);
+      console.log(`  âœ… Login OTP sent via Gmail to ${toEmail} (ID: ${info.messageId})\n`);
     } catch (err) {
-      console.error('  ❌ Gmail send failed:', err.message, '\n');
+      console.error('  âŒ Gmail send failed:', err.message, '\n');
     }
     return;
   }
 
-  // ── No credentials configured ─────────────────────────────────────────────
-  console.log('  ⚠️  DEV MODE: No email credentials set. OTP is in the console above.\n');
+  // â”€â”€ No credentials configured â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  console.log('  âš ï¸  DEV MODE: No email credentials set. OTP is in the console above.\n');
 }
 
 module.exports = { sendLoginOtp };
+
